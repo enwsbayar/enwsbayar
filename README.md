@@ -23,7 +23,7 @@ interests:
 
 ---
 
-## 💻 Coding
+##  Coding
 
 <div align="center">
 
@@ -38,7 +38,7 @@ interests:
 
 ---
 
-## 🛠️ Tools
+##  Tools
 
 <div align="center">
 
@@ -77,7 +77,7 @@ interests:
 
 ---
 
-## 🌐 Connect With Me
+##  Connect With Me
 
 <div align="center">
 
