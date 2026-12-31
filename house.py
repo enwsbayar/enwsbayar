@@ -22,7 +22,7 @@ with open("people.png", "rb") as f:
     PEOPLE = base64.b64encode(f.read()).decode()
 LEFT, FRONT, BACK, RIGHT = range(4)
 QUERY = """query($u:String!){user(login:$u){
-  contributionsCollection{contributionYears contributionCalendar{totalContributions weeks{contributionDays{date contributionCount contributionLevel}}}}
+  contributionsCollection{contributionYears contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}
   pullRequests(first:30,orderBy:{field:CREATED_AT,direction:DESC}){nodes{title state createdAt repository{name isPrivate}}}
   repositories(first:10,privacy:PUBLIC,ownerAffiliations:OWNER,isFork:false,orderBy:{field:PUSHED_AT,direction:DESC}){nodes{...R}}
   repositoriesContributedTo(first:10,privacy:PUBLIC,contributionTypes:COMMIT,orderBy:{field:PUSHED_AT,direction:DESC}){nodes{...R}}
@@ -416,16 +416,17 @@ def akop(d):
 
 def contributions(d):
     """The contribution graph as the windows of the building: the busier the day, the brighter the light."""
-    lights = {"NONE": "#1b1410", "FIRST_QUARTILE": "#a87326", "SECOND_QUARTILE": "#d6952f", "THIRD_QUARTILE": "#f2c14e", "FOURTH_QUARTILE": "#fff3c4"}
-    o = [r(0, 0, 420, 110, "#4b3b30")]
+    # fixed steps: GitHub's own levels are relative to the best day, so one huge day makes all others look the same
+    lights = ((25, "#e4f9a6"), (10, "#9be15d"), (3, "#5cb84a"), (1, "#3a8540"), (0, "#26343a"))
+    o = [r(0, 0, 420, 110, "#18232a")]
     for i, (n, label) in enumerate(((d["ever"], "total contributions"), (f'{d["streak"][1]} days', "longest streak"), (f'{d["streak"][0]} days', "current streak"), (d["best"], "best day"))):
-        o += [t(63 + i * 98, 26, n, "title", 22, f'text-anchor="middle" fill="{YELLOW if i == 1 else PAPER}"'), t(63 + i * 98, 38, label, "title", 9, f'text-anchor="middle" fill="{PAPER}" opacity=".8"')]
-    x0 = (420 - len(d["weeks"]) * 7 + 2) // 2
+        o += [t(63 + i * 98, 26, n, "title", 22, f'text-anchor="middle" fill="{"#9be15d" if i == 1 else PAPER}"'), t(63 + i * 98, 38, label, "title", 9, f'text-anchor="middle" fill="{PAPER}" opacity=".8"')]
+    x0 = (420 - len(d["weeks"]) * 7 + 1) // 2
     month = ""
     for i, week in enumerate(d["weeks"]):
         for day in week:
             date = datetime.fromisoformat(day["date"])
-            o.append(r(x0 + i * 7, 56 + (date.weekday() + 1) % 7 * 7, 5, 5, lights[day["contributionLevel"]]))
+            o.append(r(x0 + i * 7, 56 + (date.weekday() + 1) % 7 * 7, 6, 6, next(c for least, c in lights if day["contributionCount"] >= least)))
         if month != (month := f"{date:%b}") and 0 < i < len(d["weeks"]) - 2:
             o.append(t(x0 + i * 7, 52, month, "title", 8, f'fill="{PAPER}" opacity=".7"'))
     o += [r(0, 0, 6, 110, WALL), r(414, 0, 6, 110, WALL), slab(420, 110)]
