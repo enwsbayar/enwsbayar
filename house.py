@@ -256,7 +256,7 @@ def living_room(d):
         o.append('<path d="M0 0h420v240h-420zM18 20v108h160v-108zM184 70v22h27v-22zM220 72v99h166v-99z" fill="#0a1024" opacity=".22"/>')
     for i in reversed(range(min(today, 5))):  # one viewer per contribution today, back row first
         o.append(who(i + 1, 104 - i * 23, 206, delay=i))
-    o += [r(0, 0, 6, 240, WALL), r(414, 0, 6, 240, WALL), slab(420, 240)]
+    o += [r(0, 0, 6, 240, WALL), r(414, 0, 6, 240, WALL), slab(420, 240), link_button(397, 3)]
     chan_css = (f".ch{{opacity:0;animation:ch {n * 6}s step-end infinite}} .on{{opacity:1}} "
                 f"@keyframes ch{{0%{{opacity:1}}{100 / n:.3f}%,100%{{opacity:0}}}}")
     return svg(d, 420, 246, f'{kind} in Ankara, {d["temp"]}°C, {today} contributions today', "".join(o), chan_css, ext=True)
@@ -288,6 +288,14 @@ HOUSE = ["bbbbmbbbbbmbbbbb", "mmmmmmmmmmmmmmmm", "bffffffbbffffffb", "bfyyyyfbbf
 HOUSE_PAL = {"b": "#d98a5f", "m": "#c0714a", "f": PAPER, "y": YELLOW, "g": "#5a9e4b", "p": "#e98a8a", "d": BLUE, "s": "#8d8474"}
 
 
+ARROW = ["..kkkkk", ".....kk", "....k.k", "...k..k", "..k...k", ".k.....", "k......"]
+
+
+def link_button(x, y):
+    """GitHub shows these images without hover, so an arrow says that the room is a link."""
+    return r(x + 2, y + 2, 13, 13, INK) + '<g class="nudge">' + r(x - 1, y - 1, 15, 15, INK) + r(x, y, 13, 13, YELLOW) + px(x + 3, y + 3, ARROW, {"k": INK}, 1) + "</g>"
+
+
 def who(person, x, y, facing=RIGHT, s=2, frame=0, cls="idle", delay=0, walk=False):
     """One 16x16 person, cropped a hair so the neighbour on the sheet never bleeds in."""
     return (f'<g class="{cls}" style="animation-delay:-{delay * .37:.2f}s"><svg x="{x + s / 4}" y="{y + s / 4}" width="{15.5 * s}" height="{15.75 * s}" viewBox=".25 .25 15.5 15.75">'
@@ -297,7 +305,7 @@ def who(person, x, y, facing=RIGHT, s=2, frame=0, cls="idle", delay=0, walk=Fals
 def room(d, left, wall, floor, title, line, scene, ink=PAPER):
     """One 210x136 room with its name on the wall. `left` rooms carry the outer wall on the left."""
     a, b = (6, 207) if left else (3, 204)
-    o = [r(0, 0, 210, 130, wall), r(0, 110, 210, 20, floor), r(0, 108, 210, 2, INK), t(a + 8, 21, title, "title", 18, f'fill="{ink}"'), t(a + 8, 33, line, "title", 11, f'fill="{ink}" opacity=".8"'), scene,
+    o = [r(0, 0, 210, 130, wall), r(0, 110, 210, 20, floor), r(0, 108, 210, 2, INK), t(a + 8, 21, title, "title", 18, f'fill="{ink}"'), t(a + 8, 33, line, "title", 11, f'fill="{ink}" opacity=".8"'), scene, link_button(b - 17, 8),
          r(0, 0, a, 130, WALL), r(b, 0, 210 - b, 130, WALL), slab(210, 130)]
     return svg(d, 210, 136, f"{title}: {line}", "".join(o))
 
@@ -392,6 +400,7 @@ def roof(d):
     o += [t(70 + q, 83 + q, "Enes Bayar", "title", 50, f'fill="{c}" stroke="{INK}" stroke-width="4" paint-order="stroke"') for q, c in ((3, INK), (0, PAPER))]
     o += [r(354, 74, 13, 12, INK), r(355, 75, 8, 8, RED), r(0, 96, 420, 20, INK), r(0, 96, 420, 2, PAPER if kind == "snow" else SLAB)]
     o += [px(376, 64, CAT, {"k": INK, "y": YELLOW, "p": "#e98a8a"}), falling(kind, 0, 0, 420, 96, rnd)]
+    o.append(link_button(397, 8))
     o.append(t(210, 111, BIO, "body", 14, 'text-anchor="middle"'))
     return svg(d, 420, 116, "Enes Bayar. " + BIO, f'<g clip-path="url(#all)">{"".join(o)}</g>')
 
@@ -407,7 +416,7 @@ def shop(d, i, name, scene):
         o += [r(0, 82, 84, 6, "#e9eef2"), r(0, 98, 84, 2, "#e9eef2"), r(4, 21, 76, 3, "#fff"), r(4, 3, 76, 2, "#fff")]
     if kind in ("rain", "storm"):
         o += [r(rnd.randint(4, 60), y, rnd.randint(10, 20), 2, "#a9c4d8", 'opacity=".6"') for y in (90, 95, 103)]
-    o.append(falling(kind, 0, 0, 84, 112, rnd))
+    o += [falling(kind, 0, 0, 84, 112, rnd), link_button(58, 66)]
     return svg(d, 84, 112, name, f'<g clip-path="url(#all)">{"".join(o)}</g>')
 
 
@@ -443,6 +452,7 @@ text{font-family:P,monospace;white-space:pre} .hi,.body{fill:#f6efdf} .lo{fill:#
 .idle{animation:idle 2.6s step-end infinite} @keyframes idle{50%{transform:translateY(1px)}}
 .cover{animation:cover 12s steps(16) infinite} @keyframes cover{0%{transform:none}45%,96%{transform:scaleY(0)}100%{transform:none}}
 .pin{animation:pin 12s step-end infinite} @keyframes pin{0%{opacity:1;transform:translateY(-4px)}1%{opacity:1;transform:none}80%,100%{opacity:0}}
+.nudge{animation:nudge 2.4s step-end infinite} @keyframes nudge{0%,24%{transform:none}12%,36%{transform:translate(2px,2px)}48%{transform:none}}
 .pick{animation:pick 2s step-end infinite} @keyframes pick{0%{transform:none}25%{transform:translateX(24px)}50%{transform:translateX(48px)}75%{transform:translateX(72px)}}
 .walk{animation:walk .8s step-end infinite} @keyframes walk{0%,50%{transform:none}25%{transform:translateY(-16px)}75%{transform:translateY(-32px)}}
 .bar{transform-origin:145px 0;animation:bar 8s linear infinite} @keyframes bar{from{transform:scaleX(0)}}
