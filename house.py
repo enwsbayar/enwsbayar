@@ -22,7 +22,7 @@ with open("people.png", "rb") as f:
     PEOPLE = base64.b64encode(f.read()).decode()
 LEFT, FRONT, BACK, RIGHT = range(4)
 QUERY = """query($u:String!){user(login:$u){
-  contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}
+  contributionsCollection{contributionYears contributionCalendar{totalContributions weeks{contributionDays{date contributionCount contributionLevel}}}}
   pullRequests(first:30,orderBy:{field:CREATED_AT,direction:DESC}){nodes{title state createdAt repository{name isPrivate}}}
   repositories(first:10,privacy:PUBLIC,ownerAffiliations:OWNER,isFork:false,orderBy:{field:PUSHED_AT,direction:DESC}){nodes{...R}}
   repositoriesContributedTo(first:10,privacy:PUBLIC,contributionTypes:COMMIT,orderBy:{field:PUSHED_AT,direction:DESC}){nodes{...R}}
@@ -34,33 +34,58 @@ def get(url, body=None, headers=None):
         return r.read()
 
 
-def fetch():
-    res = json.loads(get("https://api.github.com/graphql", json.dumps({"query": QUERY, "variables": {"u": USER}}).encode(),
+def graphql(query):
+    res = json.loads(get("https://api.github.com/graphql", json.dumps({"query": query, "variables": {"u": USER}}).encode(),
                          {"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]}))
     if "errors" in res:
         raise SystemExit(res["errors"])
-    u = res["data"]["user"]
+    return res["data"]["user"]
+
+
+def streaks(counts):
+    """(current, longest) run of days with a contribution. Today does not break a run before it is over."""
+    run = longest = 0
+    for i, n in enumerate(counts):
+        run = run + 1 if n else run if i == len(counts) - 1 else 0
+        longest = max(longest, run)
+    return run, longest
+
+
+assert streaks([1, 1, 1, 0, 1, 1, 0]) == (2, 3) and streaks([1, 0, 0]) == (0, 1)
+
+
+def fetch():
+    u = graphql(QUERY)
     commits = [(c["committedDate"], c["messageHeadline"], r["name"])
                for r in u["repositories"]["nodes"] + u["repositoriesContributedTo"]["nodes"]
                if r["defaultBranchRef"] and r["name"] != USER
                for c in r["defaultBranchRef"]["target"]["history"]["nodes"]
                if (c["author"]["user"] or {}).get("login") == USER and not c["messageHeadline"].startswith("Merge ")]
     cal = u["contributionsCollection"]["contributionCalendar"]
+    # GitHub answers one year at a time, so all-time numbers need every year
+    years = graphql("query($u:String!){user(login:$u){" + " ".join(
+        f'y{y}:contributionsCollection(from:"{y}-01-01T00:00:00Z",to:"{y}-12-31T23:59:59Z"){{contributionCalendar{{weeks{{contributionDays{{date contributionCount}}}}}}}}'
+        for y in u["contributionsCollection"]["contributionYears"]) + "}}")
+    last = cal["weeks"][-1]["contributionDays"][-1]["date"]
+    ever = {day["date"]: day["contributionCount"] for y in years.values() for wk in y["contributionCalendar"]["weeks"] for day in wk["contributionDays"] if day["date"] <= last}
+    counts = [ever[k] for k in sorted(ever)]
     w = json.loads(get("https://api.open-meteo.com/v1/forecast?latitude=39.93&longitude=32.86"
                        "&current=temperature_2m,weather_code,wind_speed_10m&daily=sunrise,sunset"
                        "&timezone=Europe%2FIstanbul&forecast_days=1"))
-    font = "https://cdn.jsdelivr.net/npm/@fontsource/pixelify-sans/files/pixelify-sans-%s-normal.woff2"
+    font = "https://cdn.jsdelivr.net/npm/@fontsource/%s-normal.woff2"
     return {
         "now": datetime.now(TZ),
         "commits": sorted(set(commits), reverse=True)[:3],
         "prs": [(p["createdAt"], p["title"], f'{p["repository"]["name"]} {p["state"].lower()}')
                 for p in u["pullRequests"]["nodes"] if not p["repository"]["isPrivate"]][:3],
-        "total": cal["totalContributions"],
+        "total": cal["totalContributions"], "weeks": [wk["contributionDays"] for wk in cal["weeks"]],
+        "ever": sum(counts), "best": max(counts), "streak": streaks(counts),
         "days": [d["contributionCount"] for wk in cal["weeks"] for d in wk["contributionDays"]][-30:],
         "temp": round(w["current"]["temperature_2m"]), "code": w["current"]["weather_code"],
         "wind": round(w["current"]["wind_speed_10m"]),
         "sun": [datetime.fromisoformat(w["daily"][k][0]).replace(tzinfo=TZ) for k in ("sunrise", "sunset")],
-        "fonts": [base64.b64encode(get(font % f)).decode() for f in ("latin-500", "latin-ext-500", "latin-600")],
+        "fonts": [base64.b64encode(get(font % f)).decode() for f in ("pixelify-sans/files/pixelify-sans-latin-500", "pixelify-sans/files/pixelify-sans-latin-ext-500",
+                                                                              "pixelify-sans/files/pixelify-sans-latin-600", "jersey-10/files/jersey-10-latin-400")],
         "icons": [re.search(r' d="([^"]+)"', get(f"https://cdn.simpleicons.org/{s}").decode())[1] for s, _ in TOOLS],
     }
 
@@ -195,7 +220,7 @@ def channels(d, kind):
             o += t(226, 103 + i * 25, cut(text, 23), "hi", 12) + t(226, 113 + i * 25, cut(where, 18) + ", " + ago(when, d["now"]), "lo", 10)
         return o
     top = max(max(d["days"]), 1)
-    graph = t(226, 86, f'{d["total"]} contributions', "head", 13)
+    graph = t(226, 86, f'{d["total"]} in a year', "head", 13)
     for i, n in enumerate(d["days"]):
         h = max(round((n / top) ** .5 * 58), 1)  # square root, so one huge day does not flatten the rest
         graph += r(226 + i * 5, 154 - h, 4, h, RED if i == len(d["days"]) - 1 else PAPER)
@@ -389,6 +414,24 @@ def akop(d):
     return room(d, False, "#a8432d", "#6b3324", "AKOP", "Citizen reports for city teams", "".join(o + [who(3, 142, 88, LEFT), who(1, 172, 88, LEFT, delay=3)]))
 
 
+def contributions(d):
+    """The contribution graph as the windows of the building: the busier the day, the brighter the light."""
+    lights = {"NONE": "#1b1410", "FIRST_QUARTILE": "#a87326", "SECOND_QUARTILE": "#d6952f", "THIRD_QUARTILE": "#f2c14e", "FOURTH_QUARTILE": "#fff3c4"}
+    o = [r(0, 0, 420, 110, "#4b3b30")]
+    for i, (n, label) in enumerate(((d["ever"], "total contributions"), (f'{d["streak"][1]} days', "longest streak"), (f'{d["streak"][0]} days', "current streak"), (d["best"], "best day"))):
+        o += [t(63 + i * 98, 26, n, "title", 22, f'text-anchor="middle" fill="{YELLOW if i == 1 else PAPER}"'), t(63 + i * 98, 38, label, "title", 9, f'text-anchor="middle" fill="{PAPER}" opacity=".8"')]
+    x0 = (420 - len(d["weeks"]) * 7 + 2) // 2
+    month = ""
+    for i, week in enumerate(d["weeks"]):
+        for day in week:
+            date = datetime.fromisoformat(day["date"])
+            o.append(r(x0 + i * 7, 56 + (date.weekday() + 1) % 7 * 7, 5, 5, lights[day["contributionLevel"]]))
+        if month != (month := f"{date:%b}") and 0 < i < len(d["weeks"]) - 2:
+            o.append(t(x0 + i * 7, 52, month, "title", 8, f'fill="{PAPER}" opacity=".7"'))
+    o += [r(0, 0, 6, 110, WALL), r(414, 0, 6, 110, WALL), slab(420, 110)]
+    return svg(d, 420, 116, f'{d["ever"]} contributions, longest streak {d["streak"][1]} days, current streak {d["streak"][0]} days', "".join(o))
+
+
 def roof(d):
     """Live sky, my name in neon and the one-line bio on the parapet."""
     phase, kind, rnd = phase_of(d), sky_kind(d["code"]), random.Random(9)
@@ -431,8 +474,10 @@ def shops(d):
 
 
 def svg(d, w, h, title, body, css="", ext=False):
+    # Pixelify Sans draws its 5 like an 8, so the digits come from Jersey 10
     faces = "".join(f'@font-face{{font-family:P;src:url(data:font/woff2;base64,{d["fonts"][i]}) format("woff2");unicode-range:{u}}}'
-                    for i, u in (((0, "U+0-FF,U+131,U+2000-206F"), (1, "U+100-130,U+132-24F")) if ext else ((2, "U+0-FF"),)))
+                    for i, u in (((0, "U+0-2F,U+3A-FF,U+131,U+2000-206F"), (1, "U+100-130,U+132-24F")) if ext else ((2, "U+0-2F,U+3A-FF"),)))
+    faces += f'@font-face{{font-family:P;src:url(data:font/woff2;base64,{d["fonts"][3]}) format("woff2");unicode-range:U+30-39;size-adjust:118%}}'
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w * 2}" height="{h * 2}" viewBox="0 0 {w} {h}" preserveAspectRatio="none" shape-rendering="crispEdges" role="img">
 <title>{escape(title)}</title><style>{faces}{CSS}{css}</style>
 <defs><clipPath id="all"><rect width="{w}" height="{h}"/></clipPath><clipPath id="win"><rect x="18" y="20" width="160" height="108"/></clipPath>
@@ -468,7 +513,7 @@ text{font-family:P,monospace;white-space:pre} .hi,.body{fill:#f6efdf} .lo{fill:#
 
 
 def render(d):
-    return {"roof": roof(d), "living-room": living_room(d), "asender": asender(d), "rag": rag(d), "showcase": showcase(d),
+    return {"roof": roof(d), "living-room": living_room(d), "contributions": contributions(d), "asender": asender(d), "rag": rag(d), "showcase": showcase(d),
             "akop": akop(d), "ai-platform": ai_platform(d), "fleetrime": fleetrime(d), **shops(d)}
 
 
