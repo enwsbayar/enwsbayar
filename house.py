@@ -281,7 +281,7 @@ def living_room(d):
         o.append('<path d="M0 0h420v240h-420zM18 20v108h160v-108zM184 70v22h27v-22zM220 72v99h166v-99z" fill="#0a1024" opacity=".22"/>')
     for i in reversed(range(min(today, 5))):  # one viewer per contribution today, back row first
         o.append(who(i + 1, 104 - i * 23, 206, delay=i))
-    o += [r(0, 0, 6, 240, WALL), r(414, 0, 6, 240, WALL), slab(420, 240), link_button(397, 3)]
+    o += [r(0, 0, 6, 240, WALL), r(414, 0, 6, 240, WALL), slab(420, 240), link_button(397, 3), t(391, 14, "My repositories", "title", 11, f'text-anchor="end" fill="{YELLOW}"')]
     chan_css = (f".ch{{opacity:0;animation:ch {n * 6}s step-end infinite}} .on{{opacity:1}} "
                 f"@keyframes ch{{0%{{opacity:1}}{100 / n:.3f}%,100%{{opacity:0}}}}")
     return svg(d, 420, 246, f'{kind} in Ankara, {d["temp"]}°C, {today} contributions today', "".join(o), chan_css, ext=True)
@@ -327,12 +327,13 @@ def who(person, x, y, facing=RIGHT, s=2, frame=0, cls="idle", delay=0, walk=Fals
             f'<image x="{-16 * facing}" y="{-16 * (person * 3 + frame)}" width="64" height="288" class="{"walk" if walk else ""}" style="image-rendering:pixelated" href="data:image/png;base64,{PEOPLE}"/></svg></g>')
 
 
-def room(d, left, wall, floor, title, line, scene, ink=PAPER):
-    """One 210x136 room with its name on the wall. `left` rooms carry the outer wall on the left."""
+def room(d, left, wall, floor, title, line, sign, scene, ink=PAPER):
+    """One 210x153 room with its name on the wall and a sign below that says where a click goes. `left` rooms carry the outer wall on the left."""
     a, b = (6, 207) if left else (3, 204)
-    o = [r(0, 0, 210, 130, wall), r(0, 110, 210, 20, floor), r(0, 108, 210, 2, INK), t(a + 8, 21, title, "title", 18, f'fill="{ink}"'), t(a + 8, 33, line, "title", 11, f'fill="{ink}" opacity=".8"'), scene, link_button(b - 17, 8),
-         r(0, 0, a, 130, WALL), r(b, 0, 210 - b, 130, WALL), slab(210, 130)]
-    return svg(d, 210, 136, f"{title}: {line}", "".join(o))
+    o = [r(0, 0, 210, 130, wall), r(0, 110, 210, 20, floor), r(0, 108, 210, 2, INK), t(a + 8, 21, title, "title", 18, f'fill="{ink}"'), t(a + 8, 33, line, "title", 11, f'fill="{ink}" opacity=".8"'), scene,
+         r(0, 130, 210, 17, "#17110d"), t(b - 20, 142, sign, "title", 11, f'text-anchor="end" fill="{YELLOW}"'), '<g class="nudge">' + px(b - 15, 135, ARROW, {"k": YELLOW}, 1) + "</g>",
+         r(0, 0, a, 147, WALL), r(b, 0, 210 - b, 147, WALL), slab(210, 147)]
+    return svg(d, 210, 153, f"{title}: {line}", "".join(o))
 
 
 def asender(d):
@@ -343,7 +344,7 @@ def asender(d):
     o += [r(34, 47 + i * 6, 4, 4, c) for i, c in enumerate(("#d98a5f", BLUE, YELLOW, PAPER, "#5a9e4b"))]
     o += [f'<path d="M132 54l14-14h50l-14 14zM182 54l14-14v50l-14 14z" fill="{INK}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><path d="M134 54l12-12h48l-12 12z" fill="#e2553b"/><path d="M182 54l12-12v48l-12 12z" fill="#a85f3c"/>',
           r(132, 52, 52, 52, "#f0872d"), texture(134, 54, 3), r(126, 106, 72, 4, INK), r(130, 110, 4, 10, INK), r(190, 110, 4, 10, INK)]
-    return room(d, True, PAPER2, "#c9a26b", "Asender", "Paint Blender models in Aseprite", "".join(o), INK)
+    return room(d, True, PAPER2, "#c9a26b", "Asender", "Paint Blender models in Aseprite", "See the code on GitHub", "".join(o), INK)
 
 
 def showcase(d):
@@ -358,7 +359,7 @@ def showcase(d):
     o += [r(160, 112, 6, 6, "#0d0b16"), r(150, 118, 26, 3, "#0d0b16")]
     o += [who(c, x, 88, BACK, delay=i) for i, (c, x) in enumerate(((1, 17), (4, 53), (5, 89)))]
     o += [r(16 + i * 18, 106, 16, 9, "#b0402c") + r(16 + i * 18, 115, 16, 4, "#7d2c1f") for i in range(6)]
-    return room(d, True, "#352c54", "#40304e", "Aseprite Showcase", "Sprites to vertical videos", "".join(o))
+    return room(d, True, "#352c54", "#40304e", "Aseprite Showcase", "Sprites to vertical videos", "Try it on bayo.studio", "".join(o))
 
 
 def fleetrime(d):
@@ -371,7 +372,7 @@ def fleetrime(d):
     o += [r(76, 44, 120, 66, "#aeb7bd")] + [r(76, y, 120, 1, "#8b959c") for y in range(50, 110, 7)] + [r(76, 44, 120, 3, "#59636a"), r(76, 44, 3, 66, "#59636a"), r(193, 44, 3, 66, "#59636a")]
     o += [r(8 + i * 26, 121, 14, 2, "#ffd23f") for i in range(8)]
     o += [car(84, 87, "#d9573b", "#a53c25"), car(140, 87, "#3f8f86", "#2c6963"), car(-60, 96, "#f0c23f", "#c2952a", "drive")]
-    return room(d, False, "#c8bda6", "#8d8474", "Fleetrime", "Fleet management, 200+ vehicles", "".join(o), INK)
+    return room(d, False, "#c8bda6", "#8d8474", "Fleetrime", "Fleet management, 200+ vehicles", "Visit fleetrime.com", "".join(o), INK)
 
 
 def ai_platform(d):
@@ -382,7 +383,7 @@ def ai_platform(d):
     o += [f'<g class="pass" style="animation-delay:-{q}s">{page(0, "#36a86f")}</g>' for q in (0, 6)] + [f'<g class="stop" style="animation-delay:-{q}s">{page(0, "#e0503a")}</g>' for q in (3, 9)]
     o += [r(104, 58, 34, 42, "#7a8691"), r(108, 72, 26, 28, "#0f171e"), r(104, 58, 34, 4, "#aeb9c2"), r(114, 64, 14, 5, "#e0503a"), r(114, 64, 14, 5, "#4ee08c", 'class="gate"')]
     o.append(who(4, 148, 68, LEFT))
-    return room(d, True, "#2b4a63", "#2d3943", "AI Code Platform", "File permissions for AI agents", "".join(o))
+    return room(d, True, "#2b4a63", "#2d3943", "AI Code Platform", "File permissions for AI agents", "See the code on GitHub", "".join(o))
 
 
 def rag(d):
@@ -400,7 +401,7 @@ def rag(d):
     o += [r(114, 42, 84, 62, "#8a5636"), r(117, 45, 78, 56, "#24463c"), r(124, 95, 64, 1, "#e9f2ec"),
           r(132, 89, 16, 6, RED), r(164, 55, 16, 40, PAPER, 'class="grow"'), t(140, 86, "11%", "body", 12, 'text-anchor="middle"'), t(159, 64, "80%", "body", 12, END)]
     o += [r(118, 101, 14, 2, "#e9f2ec")] + [who(2, 172, 88, LEFT)]
-    return room(d, False, "#7a5a3a", "#5a3d28", "RAG Harness", "Test bench for local AI answers", "".join(o))
+    return room(d, False, "#7a5a3a", "#5a3d28", "RAG Harness", "Test bench for local AI answers", "See the code on GitHub", "".join(o))
 
 
 def akop(d):
@@ -411,26 +412,62 @@ def akop(d):
     pin = ["krrk.", "rwwrk", "rwwrk", "rrrrk", ".rrk.", ".rrk.", "..k.."]
     o += [f'<g class="pin" style="animation-delay:-{12 - i * 1.3:.1f}s">{px(x, y, pin, {"k": INK, "r": RED, "w": PAPER})}</g>' for i, (x, y) in enumerate(((27, 48), (90, 56), (60, 74), (110, 66), (38, 78)))]
     o += [r(150, 46, 34, 56, INK), r(153, 50, 28, 46, "#8d8474"), r(153, 74, 28, 22, "#5d554a"), r(160, 80, 14, 6, INK), r(158, 82, 18, 3, INK), r(165, 98, 4, 2, PAPER), r(153, 50, 28, 46, "#fff", 'class="flash" style="animation-delay:-3s"')]
-    return room(d, False, "#a8432d", "#6b3324", "AKOP", "Citizen reports for city teams", "".join(o + [who(3, 142, 88, LEFT), who(1, 172, 88, LEFT, delay=3)]))
+    return room(d, False, "#a8432d", "#6b3324", "AKOP", "Citizen reports for city teams", "See the code on GitHub", "".join(o + [who(3, 142, 88, LEFT), who(1, 172, 88, LEFT, delay=3)]))
+
+
+NIGHT = "#18232a"
+# fixed steps: GitHub's own levels are relative to the best day, so one huge day makes all others look the same
+LIGHTS = ((25, "#e4f9a6"), (10, "#9be15d"), (3, "#5cb84a"), (1, "#3a8540"), (0, "#26343a"))
+
+
+def graph_left(d):
+    return (420 - len(d["weeks"]) * 7 + 1) // 2
 
 
 def contributions(d):
-    """The contribution graph as the windows of the building: the busier the day, the brighter the light."""
-    # fixed steps: GitHub's own levels are relative to the best day, so one huge day makes all others look the same
-    lights = ((25, "#e4f9a6"), (10, "#9be15d"), (3, "#5cb84a"), (1, "#3a8540"), (0, "#26343a"))
-    o = [r(0, 0, 420, 110, "#18232a")]
+    """The numbers and month names above the contribution graph. The days below are separate images, see days()."""
+    o = [r(0, 0, 420, 56, NIGHT)]
     for i, (n, label) in enumerate(((d["ever"], "total contributions"), (f'{d["streak"][1]} days', "longest streak"), (f'{d["streak"][0]} days', "current streak"), (d["best"], "best day"))):
         o += [t(63 + i * 98, 26, n, "title", 22, f'text-anchor="middle" fill="{"#9be15d" if i == 1 else PAPER}"'), t(63 + i * 98, 38, label, "title", 9, f'text-anchor="middle" fill="{PAPER}" opacity=".8"')]
-    x0 = (420 - len(d["weeks"]) * 7 + 1) // 2
     month = ""
     for i, week in enumerate(d["weeks"]):
-        for day in week:
-            date = datetime.fromisoformat(day["date"])
-            o.append(r(x0 + i * 7, 56 + (date.weekday() + 1) % 7 * 7, 6, 6, next(c for least, c in lights if day["contributionCount"] >= least)))
-        if month != (month := f"{date:%b}") and 0 < i < len(d["weeks"]) - 2:
-            o.append(t(x0 + i * 7, 52, month, "title", 8, f'fill="{PAPER}" opacity=".7"'))
-    o += [r(0, 0, 6, 110, WALL), r(414, 0, 6, 110, WALL), slab(420, 110)]
-    return svg(d, 420, 116, f'{d["ever"]} contributions, longest streak {d["streak"][1]} days, current streak {d["streak"][0]} days', "".join(o))
+        if month != (month := f'{datetime.fromisoformat(week[-1]["date"]):%b}') and 0 < i < len(d["weeks"]) - 2:
+            o.append(t(graph_left(d) + i * 7, 52, month, "title", 8, f'fill="{PAPER}" opacity=".7"'))
+    o += [r(0, 0, 6, 56, WALL), r(414, 0, 6, 56, WALL)]
+    return svg(d, 420, 56, f'{d["ever"]} contributions, longest streak {d["streak"][1]} days, current streak {d["streak"][0]} days', "".join(o))
+
+
+def day_tiles(d):
+    """The few images the graph is laid from: a window per brightness, an empty day, the walls beside it and the floor."""
+    def tile(w, h, body):
+        return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w * 2}" height="{h * 2}" viewBox="0 0 {w} {h}" preserveAspectRatio="none" shape-rendering="crispEdges">{r(0, 0, w, h, NIGHT)}{body}</svg>'
+    left = graph_left(d)
+    right = 420 - left - len(d["weeks"]) * 7
+    return {**{f"day-{least}": tile(7, 7, r(0, 0, 6, 6, c)) for least, c in LIGHTS}, "day-none": tile(7, 7, ""),
+            "graph-left": tile(left, 7, r(0, 0, 6, 7, WALL)), "graph-right": tile(right, 7, r(right - 6, 0, 6, 7, WALL)),
+            "graph-floor": tile(420, 11, r(0, 0, 6, 5, WALL) + r(414, 0, 6, 5, WALL) + slab(420, 5))}
+
+
+def days(d):
+    """README rows for the graph. An image cannot react to the mouse on GitHub, but its title can, so every day is its own image."""
+    def img(name, w, title=""):
+        # rounded down: a row a hair wider than the page would wrap
+        return f'<img{title} src="https://raw.githubusercontent.com/{USER}/{USER}/output/house/{name}.svg" width="{int(w / 420 * 1e5) / 1e3}%" align="top">'
+    left = graph_left(d)
+    rows = []
+    for weekday in range(7):
+        row = ""
+        for week in d["weeks"]:
+            day = next((x for x in week if (datetime.fromisoformat(x["date"]).weekday() + 1) % 7 == weekday), None)
+            if day:
+                n, date = day["contributionCount"], datetime.fromisoformat(day["date"])
+                title = f'{n or "No"} contribution{"" if n == 1 else "s"} on {date:%A, %B} {date.day}'
+                light = next(least for least, _ in LIGHTS if n >= least)
+                row += f'<a\n  href="https://github.com/{USER}?tab=overview&amp;from={day["date"]}&amp;to={day["date"]}">' + img(f"day-{light}", 7, f' title="{title}"') + "</a>"
+            else:
+                row += img("day-none", 7)
+        rows.append(f'<div><a href="https://github.com/{USER}">{img("graph-left", left)}</a>{row}<a href="https://github.com/{USER}">{img("graph-right", 420 - left - len(d["weeks"]) * 7)}</a></div>')
+    return "\n".join(rows)
 
 
 def roof(d):
@@ -444,7 +481,7 @@ def roof(d):
     o += [t(70 + q, 83 + q, "Enes Bayar", "title", 50, f'fill="{c}" stroke="{INK}" stroke-width="4" paint-order="stroke"') for q, c in ((3, INK), (0, PAPER))]
     o += [r(354, 74, 13, 12, INK), r(355, 75, 8, 8, RED), r(0, 96, 420, 20, INK), r(0, 96, 420, 2, PAPER if kind == "snow" else SLAB)]
     o += [px(376, 64, CAT, {"k": INK, "y": YELLOW, "p": "#e98a8a"}), falling(kind, 0, 0, 420, 96, rnd)]
-    o.append(link_button(397, 8))
+    o += [link_button(397, 8), t(411, 36, "bayo.studio", "title", 11, f'text-anchor="end" fill="{YELLOW}"')]
     o.append(t(210, 111, BIO, "body", 14, 'text-anchor="middle"'))
     return svg(d, 420, 116, "Enes Bayar. " + BIO, f'<g clip-path="url(#all)">{"".join(o)}</g>')
 
@@ -487,6 +524,7 @@ def svg(d, w, h, title, body, css="", ext=False):
 
 
 CSS = """
+text{font-variant-ligatures:none}
 text{font-family:P,monospace;white-space:pre} .hi,.body{fill:#f6efdf} .lo{fill:#a8977f} .head{fill:#f2c14e}
 .noise{opacity:0;animation:noise 6s step-end infinite} @keyframes noise{0%{opacity:.9;transform:translateY(0)}2%{opacity:.9;transform:translateY(-7px)}4%,100%{opacity:0}}
 .fall{animation:fall 1s linear infinite} @keyframes fall{to{transform:translateY(var(--h))}}
@@ -514,15 +552,21 @@ text{font-family:P,monospace;white-space:pre} .hi,.body{fill:#f6efdf} .lo{fill:#
 
 
 def render(d):
-    return {"roof": roof(d), "living-room": living_room(d), "contributions": contributions(d), "asender": asender(d), "rag": rag(d), "showcase": showcase(d),
+    return {"roof": roof(d), "living-room": living_room(d), "contributions": contributions(d), **day_tiles(d), "asender": asender(d), "rag": rag(d), "showcase": showcase(d),
             "akop": akop(d), "ai-platform": ai_platform(d), "fleetrime": fleetrime(d), **shops(d)}
 
 
 if __name__ == "__main__":
-    drawings = render(fetch())
+    data = fetch()
+    drawings = render(data)
     for s in drawings.values():
         ET.fromstring(s)  # a broken drawing stops here, and the last good house stays online
     os.makedirs("house", exist_ok=True)
     for name, s in drawings.items():
         with open(f"house/{name}.svg", "w", encoding="utf-8") as f:
             f.write(s)
+    with open("README.md", encoding="utf-8") as f:
+        before, rest = f.read().split("<!-- days -->")
+    after = rest.split("<!-- /days -->")[1]
+    with open("README.md", "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"{before}<!-- days -->\n{days(data)}\n<!-- /days -->{after}")

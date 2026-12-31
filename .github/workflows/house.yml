@@ -18,10 +18,15 @@ jobs:
       - run: python3 house.py
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      # The day tooltips live in the README. If main moved meanwhile, that push starts its own run.
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --quiet README.md || { git commit -qm "Update contribution days" README.md && git push origin HEAD:main || true; }
       # One commit on its own branch, replaced every hour, so main stays clean.
       - run: |
           git checkout --orphan output
           git rm -rfq --cached .
           git add -f house
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Redraw house"
+          git commit -qm "Redraw house"
           git push -f origin output
