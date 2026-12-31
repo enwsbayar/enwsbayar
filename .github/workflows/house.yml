@@ -1,0 +1,27 @@
+name: house
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 house.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      # One commit on its own branch, replaced every hour, so main stays clean.
+      - run: |
+          git checkout --orphan output
+          git rm -rfq --cached .
+          git add -f house
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Redraw house"
+          git push -f origin output
